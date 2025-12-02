@@ -138,7 +138,7 @@ export default function CodeEditor({
   };
 
   return (
-    <div className="h-[calc(100vh-4rem)] w-fit bg-[#423636]/30 flex flex-col items-center justify-center">
+    <div className="h-[calc(100vh-4rem)] w-fit  flex flex-col items-center justify-center">
       <div className="flex w-full max-w-4xl items-center justify-between px-6 py-4 text-xs">
         <div className="flex items-center gap-4">
           <span className="text-sm font-semibold tracking-tight text-slate-800">
@@ -156,7 +156,7 @@ export default function CodeEditor({
               <button
                 type="button"
                 onClick={handleStartClick}
-                className="rounded-full bg-violet-600 px-6 py-2 text-[0.78rem] font-semibold text-white shadow-md shadow-violet-500/20 hover:bg-violet-500 transition-colors"
+                className="rounded-full  px-6 py-2 text-[0.78rem] font-semibold text-white shadow-md shadow-violet-500/20 hover:bg-violet-500 transition-colors"
               >
                 Start
               </button>

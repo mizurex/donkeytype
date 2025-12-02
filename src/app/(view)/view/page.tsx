@@ -3,6 +3,10 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import CodeEditor, { SessionStats } from "@/components/view/code-editor";
+import { FlickeringGrid } from "@/components/ui/shadcn-io/flickering-grid/filcker-grid";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { CartesianGrid, Line, LineChart, XAxis } from "recharts";
+import DiagonalPattern from "@/components/pattern";
 
 const ROUNDS = [1, 2, 3, 5, 8] as const;
 const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
@@ -93,10 +97,23 @@ export default function ViewPage() {
   // Menu state
   if (appState === "menu") {
     return (
-      <div className="min-h-screen bg-[#423636] flex relative font-sans">
-        <div className="flex-1 w-full flex items-center justify-center">
+      <div className="min-h-screen flex relative font-sans">
+        <DiagonalPattern side="right" />
+        <div>
+          <FlickeringGrid
+            className="absolute inset-0"
+            squareSize={4}
+            gridGap={6}
+            flickerChance={0.3}
+            color="rgb(176, 169, 169)"
+            maxOpacity={0.2}
+          />
+
+        </div>
+
+        <div className="flex-1 w-full flex items-center justify-center z-10">
           <div className="text-center space-y-4">
-            <h1 className="text-5xl font-bold text-white mb-2">Algo Muscle Memory</h1>
+            <h1 className="text-5xl font-bold mb-2">Algo Muscle Memory</h1>
             <p className="text-slate-300">Configure your practice session below</p>
           </div>
         </div>
@@ -105,7 +122,7 @@ export default function ViewPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="flex items-center absolute bottom-10 left-1/2 -translate-x-1/2 gap-2 px-[4px] bg-white border h-[50px] shadow-xl shadow-slate-200/50"
+          className="flex items-center absolute bottom-10 left-1/2 -translate-x-1/2 gap-2 px-[4px] bg-white border h-[50px] shadow-xl shadow-slate-200/50 z-10"
         >
           <Dropdown
             label="Rounds"
@@ -168,7 +185,7 @@ export default function ViewPage() {
     const currentChallenge = selectedChallenges[currentRoundIndex];
 
     return (
-      <div className="min-h-screen bg-[#423636] flex relative font-sans">
+      <div className="min-h-screen  flex relative font-sans">
         <div className="flex-1 w-full flex justify-center">
           <CodeEditor
             key={currentRoundIndex} // Force re-mount on round change
@@ -195,56 +212,123 @@ export default function ViewPage() {
       ? (performance.now() - sessionStartTime) / 1000
       : allStats.reduce((sum, s) => sum + s.elapsedSec, 0);
 
-    return (
-      <div className="min-h-screen bg-[#423636] flex items-center justify-center p-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-4xl bg-white rounded-2xl p-8 shadow-2xl"
-        >
-          <h2 className="text-3xl font-bold text-slate-900 mb-6 text-center">
-            🎉 All Rounds Complete!
-          </h2>
+    const totalInsertions = allStats.reduce((sum, s) => sum + s.totalChars, 0);
+    const totalDeletions = allStats.reduce((sum, s) => sum + s.deletedChars, 0);
+    const totalStrokes = allStats.reduce((sum, s) => sum + s.totalKeystrokes, 0);
 
-          {/* Aggregate Stats */}
-          <div className="grid grid-cols-3 gap-6 mb-8">
-            <div className="bg-slate-50 p-6 rounded-xl text-center">
-              <div className="text-sm text-slate-500 mb-2">Average WPM</div>
-              <div className="text-4xl font-bold text-[#d4a796]">{avgWpm.toFixed(1)}</div>
-            </div>
-            <div className="bg-slate-50 p-6 rounded-xl text-center">
-              <div className="text-sm text-slate-500 mb-2">Average Accuracy</div>
-              <div className="text-4xl font-bold text-emerald-500">{avgAccuracy.toFixed(1)}%</div>
-            </div>
-            <div className="bg-slate-50 p-6 rounded-xl text-center">
-              <div className="text-sm text-slate-500 mb-2">Total Time</div>
-              <div className="text-4xl font-bold text-slate-700">{totalTime.toFixed(1)}s</div>
+    // Prepare chart data
+    const chartData = allStats.map((stat, idx) => ({
+      round: `R${idx + 1}`,
+      wpm: Math.round(stat.wpm),
+      accuracy: Math.round(stat.accuracy),
+    }));
+
+    const chartConfig = {
+      wpm: {
+        label: "WPM",
+        color: "var(--chart-1)",
+      },
+      accuracy: {
+        label: "Accuracy",
+        color: "var(--chart-2)",
+      },
+    };
+
+    return (
+      <div className="min-h-screen  flex items-center justify-center  ">
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-6xl"
+        >
+          {/* Main Stats Card */}
+          <div className=" rounded-lg  mb-6 border border-zinc-200 ">
+
+            <div className="  gap-6">
+              {/* Left: Key Metrics */}
+              <div className="border-b border-r w-fit border-zinc-200 py-8 flex gap-4 px-7">
+                <span className="border-r border-zinc-200 pr-4 flex flex-col"  >
+
+                  Average WPM: <strong className="text-zinc-600 text-2xl">{avgWpm.toFixed(2)}</strong>
+                </span>
+                <span className="text-sm flex flex-col">
+                  Time: <strong className="text-zinc-600 text-2xl"> {totalTime.toFixed(2)} seconds </strong>
+                </span>
+
+              </div>
+
+              {/* Right: Chart Area */}
+              <div className="flex flex-col pt-8">
+                {/* Chart */}
+                <div className="flex-1 mb-6">
+                  <ChartContainer config={chartConfig} className="h-48 w-full">
+                    <LineChart
+                      data={chartData}
+                      margin={{ top: 5, right: 10, left: 10, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey="round"
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fill: '#64748b', fontSize: 12 }}
+                      />
+                      <ChartTooltip
+                        content={<ChartTooltipContent />}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="wpm"
+                        stroke="var(--color-wpm)"
+                        strokeWidth={2}
+                        dot={{ fill: "var(--color-wpm)", r: 4 }}
+                      />
+                    </LineChart>
+                  </ChartContainer>
+                </div>
+
+
+              </div>
             </div>
           </div>
 
-          {/* Per-round breakdown */}
-          <div className="mb-6">
-            <h3 className="text-lg font-semibold mb-4">Round Breakdown</h3>
+          {/* Round Breakdown */}
+          <div className="border-2 border-slate-900 rounded-lg p-6 mb-6">
+            <h3 className="text-lg font-bold text-slate-900 mb-4">Round Breakdown</h3>
             <div className="space-y-2">
               {allStats.map((stat, idx) => (
-                <div key={idx} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold text-slate-600">Round {idx + 1}</span>
-                    <span className="text-sm text-slate-500">{selectedChallenges[idx]?.id}</span>
+                <div
+                  key={idx}
+                  className="flex items-center justify-between p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="text-sm font-bold text-slate-900 w-20">Round {idx + 1}</span>
+                    <span className="text-sm text-slate-600">{selectedChallenges[idx]?.id}</span>
                   </div>
-                  <div className="flex gap-6 text-sm">
-                    <span className="text-[#d4a796] font-mono">{stat.wpm.toFixed(1)} WPM</span>
-                    <span className="text-emerald-500 font-mono">{stat.accuracy.toFixed(1)}%</span>
-                    <span className="text-slate-500 font-mono">{stat.elapsedSec.toFixed(1)}s</span>
+                  <div className="flex gap-8 text-sm">
+                    <div>
+                      <span className="text-slate-500">WPM: </span>
+                      <span className="font-mono font-semibold text-slate-900">{stat.wpm.toFixed(1)}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Accuracy: </span>
+                      <span className="font-mono font-semibold text-emerald-600">{stat.accuracy.toFixed(1)}%</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Time: </span>
+                      <span className="font-mono font-semibold text-slate-900">{stat.elapsedSec.toFixed(1)}s</span>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
+          {/* Back Button */}
           <button
             onClick={handleBackToMenu}
-            className="w-full bg-[#d4a796] hover:bg-[#c69584] text-white py-3 rounded-xl font-semibold transition-colors"
+            className="w-full border-2 border-slate-900 bg-white hover:bg-slate-900 hover:text-white text-slate-900 py-4 rounded-lg font-bold transition-colors"
           >
             Back to Menu
           </button>
